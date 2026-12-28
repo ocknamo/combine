@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheRelay } from './cacheRelay.svelte';
 import { DEFAULT_RELAYS } from './relays';
-import type { SignedEvent } from './verifyEvent';
 
 const INTERCEPT_URL = 'ws://nostr-cache.invalid';
 
@@ -9,7 +8,7 @@ type Handle = {
   interceptUrl: string;
   release: () => Promise<void>;
   clearCache?: () => Promise<void>;
-  storage?: { saveEvent?: (event: SignedEvent, options?: object) => Promise<boolean> };
+  storage?: { saveEvent?: () => Promise<boolean> };
 };
 
 const release = vi.fn(() => Promise.resolve());
@@ -129,48 +128,32 @@ describe('cacheRelay', () => {
     expect(cacheRelay.canClearCache).toBe(false);
   });
 
-  describe('seed', () => {
-    const event = (id: string): SignedEvent => ({
-      id,
-      sig: '',
-      pubkey: '',
-      created_at: 1,
-      kind: 1,
-      tags: [],
-      content: '',
+  it('stores seeded events as already verified', async () => {
+    const saveEvent = vi.fn(() => Promise.resolve(true));
+    startCacheRelay.mockResolvedValueOnce({
+      interceptUrl: INTERCEPT_URL,
+      release,
+      storage: { saveEvent },
     });
+    await cacheRelay.start(relays);
 
-    it('stores the events as already verified', async () => {
-      const saveEvent = vi.fn(() => Promise.resolve(true));
-      startCacheRelay.mockResolvedValueOnce({
-        interceptUrl: INTERCEPT_URL,
-        release,
-        storage: { saveEvent },
-      });
-      await cacheRelay.start(relays);
+    await cacheRelay.seed([{ id: 'a' }]);
+    expect(saveEvent).toHaveBeenCalledWith({ id: 'a' }, { validated: true });
+  });
 
-      await cacheRelay.seed([event('a'), event('b')]);
-      expect(saveEvent.mock.calls).toEqual([
-        [event('a'), { validated: true }],
-        [event('b'), { validated: true }],
-      ]);
+  // nostr-cache may drop the store, and reports a failed save as `false`.
+  it('refuses to seed when nothing could be stored', async () => {
+    await cacheRelay.start(relays);
+    await expect(cacheRelay.seed([{ id: 'a' }])).rejects.toThrow();
+    await expect(cacheRelay.seed([])).resolves.toBeUndefined();
+
+    await cacheRelay.stop();
+    startCacheRelay.mockResolvedValueOnce({
+      interceptUrl: INTERCEPT_URL,
+      release,
+      storage: { saveEvent: () => Promise.resolve(false) },
     });
-
-    // The store is a nostr-cache internal: losing it must not lose the search.
-    it('settles without a store, without a relay, and when a save fails', async () => {
-      await expect(cacheRelay.seed([event('a')])).resolves.toBeUndefined();
-
-      await cacheRelay.start(relays);
-      await expect(cacheRelay.seed([event('a')])).resolves.toBeUndefined();
-
-      await cacheRelay.stop();
-      startCacheRelay.mockResolvedValueOnce({
-        interceptUrl: INTERCEPT_URL,
-        release,
-        storage: { saveEvent: () => Promise.reject(new Error('quota')) },
-      });
-      await cacheRelay.start(relays);
-      await expect(cacheRelay.seed([event('a')])).resolves.toBeUndefined();
-    });
+    await cacheRelay.start(relays);
+    await expect(cacheRelay.seed([{ id: 'a' }])).rejects.toThrow();
   });
 });

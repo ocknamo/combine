@@ -18,13 +18,6 @@ import { toast } from './lib/toast.svelte';
 
 const route = $derived(router.current);
 
-// What the search view shows. Moves only on that route: the view stays mounted,
-// and the results have to still be there on the way back from one of them.
-let searched = $state('');
-$effect.pre(() => {
-  if (route.name === 'search') searched = route.param ?? '';
-});
-
 // The relay set the cache relay is running on, joined so a refresh that returns
 // the same relays is not read as a change. `null` until startup has started it.
 let relayKeyInUse: string | null = null;
@@ -107,10 +100,9 @@ $effect(() => {
         <HomeView />
       </div>
 
-      <!-- Kept for the same reason: opening a hit and coming back would search
-           again and lose the place in the results. -->
+      <!-- Kept too, or coming back from a hit would search again and lose the place. -->
       <div class="view-holder" class:hidden={route.name !== 'search'}>
-        <SearchView {searched} />
+        <SearchView />
       </div>
 
       {#if route.name === 'notifications'}

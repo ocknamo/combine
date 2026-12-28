@@ -21,8 +21,6 @@
  * `cacheRelay.svelte.ts`.
  */
 
-import type { SignedEvent } from './verifyEvent';
-
 export const NOSTR_CACHE_ORIGIN = 'https://ocknamo.github.io';
 export const NOSTR_CACHE_PATH = '/nostr-cache/';
 export const NOSTR_CACHE_SCRIPT_URL = `${NOSTR_CACHE_ORIGIN}${NOSTR_CACHE_PATH}nostr-timeline.js`;
@@ -190,13 +188,9 @@ export interface CacheRelayHandle {
    * is: the deployed bundle may predate it.
    */
   clearCache?(): Promise<void>;
-  /**
-   * The relay's event store. nostr-cache calls it an internal that may change
-   * without notice, so every part is optional and a caller must cope without.
-   */
+  /** Internal to nostr-cache, which may change it without notice. */
   storage?: {
-    /** `validated` skips the relay's own background signature check. */
-    saveEvent?(event: SignedEvent, options?: { validated?: boolean }): Promise<boolean>;
+    saveEvent?(event: { id: string }, options: { validated: boolean }): Promise<boolean>;
   };
 }
 

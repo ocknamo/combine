@@ -6,13 +6,19 @@ import NoteSearchResults from './NoteSearchResults.svelte';
 import ProfileCard from './ProfileCard.svelte';
 import TimelineEmbed from './TimelineEmbed.svelte';
 
-/** What the URL says was searched for; empty before any search. */
-let { searched }: { searched: string } = $props();
+let query = $state('');
+let searched = $state('');
+// Follows the URL, but only while on this route: the view stays mounted behind
+// the others, and its results have to still be there on the way back.
+$effect.pre(() => {
+  const { name, param = '' } = router.current;
+  if (name !== 'search') return;
+  query = param;
+  searched = param;
+});
 
-// The box follows the URL (back, a shared link) and is typed over in between.
-let query = $derived(searched);
 const result = $derived(parseSearchQuery(searched));
-// Repeating a search changes no URL, so it has to be counted to be a retry.
+// Repeating a search leaves the URL as it was, so count it to make it a retry.
 let attempt = $state(0);
 
 function search(event: SubmitEvent) {
@@ -39,8 +45,7 @@ function search(event: SubmitEvent) {
     <button type="submit" class="primary">検索</button>
   </form>
 
-  <!-- A post only gets here through a hand-written URL; submitting opens it. -->
-  {#if result && result.kind !== 'post'}
+  {#if result}
     {#if result.kind === 'tag'}
       <h2>#{result.tag}</h2>
       <TimelineEmbed filters={[{ kinds: [1], '#t': [result.tag], limit: 30 }]} />
@@ -49,9 +54,7 @@ function search(event: SubmitEvent) {
       {#key attempt}
         <NoteSearchResults text={result.text} />
       {/key}
-    {:else}
-      <!-- Keyed on the person, not on the bound `query`: typing the next
-           search must not disturb the result on screen. -->
+    {:else if result.kind === 'user'}
       <ProfileCard user={result.user} display="card" />
       {#if result.hex}
         <h2>投稿</h2>

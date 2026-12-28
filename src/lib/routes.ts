@@ -19,14 +19,11 @@ export type RouteName =
 
 export interface Route {
   name: RouteName;
-  /**
-   * Identifier for the `user` route (npub / hex) and the `post` route; what was
-   * searched for, on the `search` route.
-   */
+  /** Identifier for `user` (npub / hex) and `post`, the query for `search`. */
   param?: string;
 }
 
-/** A hand-edited URL can hold a stray `%`, which must not keep the app from starting. */
+/** A stray `%` (`#/search/100%`) would otherwise keep the app from starting. */
 function decodeParam(param: string): string {
   try {
     return decodeURIComponent(param);

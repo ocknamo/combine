@@ -12,19 +12,8 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
 const HEX_64 = /^[0-9a-f]{64}$/;
 const HEX_128 = /^[0-9a-f]{128}$/;
 
-/** An event that passed {@link verifyEvent}, which does not look inside `tags`. */
-export interface SignedEvent {
-  id: string;
-  sig: string;
-  pubkey: string;
-  created_at: number;
-  kind: number;
-  tags: unknown[];
-  content: string;
-}
-
 /** `id` is the hash of the content, and `sig` is the author's signature of it. */
-export function verifyEvent(value: unknown): value is SignedEvent {
+export function verifyEvent(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false;
   const { id, sig, pubkey, created_at, kind, tags, content } = value as Record<string, unknown>;
   if (typeof id !== 'string' || !HEX_64.test(id)) return false;

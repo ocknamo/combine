@@ -1,6 +1,5 @@
 import { type CacheRelayHandle, startCacheRelay } from './nostrCache';
 import { DEFAULT_RELAYS, pickViewRelays } from './relays';
-import type { SignedEvent } from './verifyEvent';
 
 /**
  * Whether the page's cache relay is up, and what the views should connect to
@@ -121,17 +120,20 @@ class CacheRelayStore {
   }
 
   /**
-   * Store events combine fetched and verified itself, for the widgets to read.
+   * Store events combine has fetched and verified itself, for the widgets to read.
    *
    * Not sent as an `EVENT`: the relay writes those through, which would
-   * republish other people's posts to the upstreams. Best effort — what is not
-   * stored, a widget still asks the upstreams for.
+   * republish other people's posts to the upstreams.
+   *
+   * @throws when none could be stored. The upstreams hold few of them, so
+   *   carrying on would show a nearly empty list as if it were the answer.
    */
-  async seed(events: SignedEvent[]): Promise<void> {
+  async seed(events: { id: string }[]): Promise<void> {
     const storage = this.#handle?.storage;
-    await Promise.allSettled(
-      events.map(async (event) => storage?.saveEvent?.(event, { validated: true }))
+    const saved = await Promise.all(
+      events.map((event) => storage?.saveEvent?.(event, { validated: true }))
     );
+    if (events.length > 0 && !saved.some(Boolean)) throw new Error('表示できませんでした。');
   }
 }
 

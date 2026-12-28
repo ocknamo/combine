@@ -1,9 +1,7 @@
 <script lang="ts">
 /**
- * Full-text hits, drawn by the same timeline as every other list.
- *
- * The timeline cannot search, so it is handed the ids of hits already put in
- * its cache: old posts are often gone from the upstreams it would ask.
+ * The timeline cannot search, so it is handed the ids of hits already put in its
+ * cache: the upstreams it would otherwise ask hold only a few of them.
  */
 import { cacheRelay } from '../cacheRelay.svelte';
 import { SEARCH_LIMIT, searchNotes } from '../noteSearch';
@@ -15,7 +13,7 @@ let ids = $state<string[] | null>(null);
 let error = $state<string | null>(null);
 
 $effect(() => {
-  // Not before the relay the hits are stored through is known.
+  // The hits are stored through the relay, so there has to be one.
   if (!cacheRelay.resolved) return;
   const controller = new AbortController();
   const { signal } = controller;
@@ -40,17 +38,8 @@ $effect(() => {
 {:else if ids.length === 0}
   <p class="empty" role="status">見つかりませんでした。語を短くすると見つかることがあります。</p>
 {:else}
-  {#if ids.length >= SEARCH_LIMIT}
-    <!-- The timeline sorts by date, so say what was left out. -->
-    <p class="note">関連度の高い {SEARCH_LIMIT} 件を新しい順に並べています。語を足すと絞り込めます。</p>
-  {/if}
   <TimelineEmbed filters={[{ kinds: [1], ids, limit: ids.length }]} />
+  {#if ids.length === SEARCH_LIMIT}
+    <p class="empty">関連度の高い {SEARCH_LIMIT} 件までを新しい順に並べています。語を足すと絞り込めます。</p>
+  {/if}
 {/if}
-
-<style>
-  .note {
-    margin: 0 1rem;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-</style>
