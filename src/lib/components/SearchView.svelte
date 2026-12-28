@@ -1,13 +1,19 @@
 <script lang="ts">
 import { postPath } from '../postRef';
 import { router } from '../router.svelte';
-import { parseSearchQuery, type SearchQuery } from '../searchQuery';
+import { parseSearchQuery, searchPath } from '../searchQuery';
 import NoteSearchResults from './NoteSearchResults.svelte';
 import ProfileCard from './ProfileCard.svelte';
 import TimelineEmbed from './TimelineEmbed.svelte';
 
-let query = $state('');
-let result = $state<Exclude<SearchQuery, { kind: 'post' }> | null>(null);
+/** What the URL says was searched for; empty before any search. */
+let { searched }: { searched: string } = $props();
+
+// The box follows the URL (back, a shared link) and is typed over in between.
+let query = $derived(searched);
+const result = $derived(parseSearchQuery(searched));
+// Repeating a search changes no URL, so it has to be counted to be a retry.
+let attempt = $state(0);
 
 function search(event: SubmitEvent) {
   event.preventDefault();
@@ -17,7 +23,8 @@ function search(event: SubmitEvent) {
     router.go(postPath(parsed.ref));
     return;
   }
-  result = parsed;
+  attempt += 1;
+  router.go(searchPath(query.trim()));
 }
 </script>
 
@@ -32,14 +39,14 @@ function search(event: SubmitEvent) {
     <button type="submit" class="primary">検索</button>
   </form>
 
-  {#if result}
+  <!-- A post only gets here through a hand-written URL; submitting opens it. -->
+  {#if result && result.kind !== 'post'}
     {#if result.kind === 'tag'}
       <h2>#{result.tag}</h2>
       <TimelineEmbed filters={[{ kinds: [1], '#t': [result.tag], limit: 30 }]} />
     {:else if result.kind === 'text'}
       <h2>「{result.text}」の検索結果</h2>
-      <!-- Every submit is a new object, so repeating a failed search retries it. -->
-      {#key result}
+      {#key attempt}
         <NoteSearchResults text={result.text} />
       {/key}
     {:else}
@@ -74,6 +81,11 @@ function search(event: SubmitEvent) {
     position: sticky;
     top: 3.1rem;
     background: var(--bg);
+  }
+
+  /* The input asks for the full width, which would squeeze the label in two. */
+  form button {
+    flex-shrink: 0;
   }
 
   h2 {

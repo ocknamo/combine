@@ -15,6 +15,11 @@ export type SearchQuery =
   /** Anything else goes to the full-text relay (`noteSearch.ts`). */
   | { kind: 'text'; text: string };
 
+/** Hash path of a search, or of the empty search view. Paired with `parseRoute`. */
+export function searchPath(text: string): string {
+  return text ? `/search/${encodeURIComponent(text)}` : '/search';
+}
+
 /** `null` when there is nothing to search for. */
 export function parseSearchQuery(input: string): SearchQuery | null {
   const value = input.trim();

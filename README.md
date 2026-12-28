@@ -148,6 +148,8 @@ eHagaki は combine が `window.nostr` に生やす NIP-07 シム（`src/lib/nip
   - キーワードは NIP-50 の検索リレー（[nomi](https://search.ocknamo.com/)）に問い合わせる
     （`src/lib/noteSearch.ts`）。空白区切りは AND、`猫 protocol:nostr` のような nomi の書き方も
     そのまま使える。`#タグ` 1 つだけのときは従来どおり `#t` での検索
+  - 検索語は URL に載る（`#/search/<検索語>`）ので、再読み込み・共有・戻るで同じ検索が開く。
+    画面はホームと同じく隠すだけなので、結果から投稿を開いて戻っても読んでいた位置に戻る
   - 結果は関連度の上位 100 件（リレーの上限）を新しい順に並べる。続きのページは無い
   - `nostr-timeline` は `search` を解釈しないので、ヒットした投稿を署名検証して
     ブラウザ内リレーのキャッシュに入れ、`ids` で描かせる（`cacheRelay.seed`）。
