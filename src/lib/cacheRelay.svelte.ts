@@ -1,5 +1,6 @@
 import { type CacheRelayHandle, startCacheRelay } from './nostrCache';
 import { DEFAULT_RELAYS, pickViewRelays } from './relays';
+import type { SignedEvent } from './verifyEvent';
 
 /**
  * Whether the page's cache relay is up, and what the views should connect to
@@ -117,6 +118,20 @@ class CacheRelayStore {
     const clear = this.#handle?.clearCache;
     if (!clear) throw new Error('The cache relay cannot be cleared');
     await clear.call(this.#handle);
+  }
+
+  /**
+   * Store events combine fetched and verified itself, for the widgets to read.
+   *
+   * Not sent as an `EVENT`: the relay writes those through, which would
+   * republish other people's posts to the upstreams. Best effort — what is not
+   * stored, a widget still asks the upstreams for.
+   */
+  async seed(events: SignedEvent[]): Promise<void> {
+    const storage = this.#handle?.storage;
+    await Promise.allSettled(
+      events.map(async (event) => storage?.saveEvent?.(event, { validated: true }))
+    );
   }
 }
 

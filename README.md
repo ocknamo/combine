@@ -12,6 +12,7 @@
 | 投稿エディタ | [eHagaki](https://lokuyow.github.io/ehagaki/) | ホスト済み Web Component (`ehagaki-composer`) |
 | 投稿一覧（タイムライン・通知・プロフィール・検索） | [nostr-cache](https://github.com/ocknamo/nostr-cache) | ホスト済み Web Components (`nostr-timeline` / `nostr-follow-timeline`) |
 | 個別投稿表示 | [nostr-cache](https://github.com/ocknamo/nostr-cache) | ホスト済み Web Component (`nostr-post`) |
+| 投稿の全文検索 | [nomi](https://github.com/ocknamo/nomi) | NIP-50 の検索リレー (`wss://search.ocknamo.com`) に直接問い合わせる |
 | イベント取得のキャッシュ | [nostr-cache](https://github.com/ocknamo/nostr-cache) | ブラウザ内リレーを全ビューの手前に透過キャッシュとして挟む |
 | プロフィール表示 | [Nostr Web Components](https://github.com/TsukemonoGit/nostr-web-components) | Web Components (`nostr-profile`) |
 
@@ -142,7 +143,15 @@ eHagaki は combine が `window.nostr` に生やす NIP-07 シム（`src/lib/nip
     （位置情報など）を必ず落とす（`src/lib/imagePrep.ts`）。要素は投稿タブのものを使うので、
     アップロード時は投稿タブを開かなくても裏で組み立てる（`src/lib/composerUpload.ts`）
 - プロフィールの共有（`navigator.share`、無い環境ではリンクをクリップボードへ）
-- 検索（ハッシュタグ / npub / nprofile / NIP-05。note1 / nevent1 / naddr1 は個別投稿画面へ遷移）
+- 検索（キーワードの全文検索 / ハッシュタグ / npub / nprofile / NIP-05。note1 / nevent1 / naddr1 は
+  個別投稿画面へ遷移。振り分けは `src/lib/searchQuery.ts`）
+  - キーワードは NIP-50 の検索リレー（[nomi](https://search.ocknamo.com/)）に問い合わせる
+    （`src/lib/noteSearch.ts`）。空白区切りは AND、`猫 protocol:nostr` のような nomi の書き方も
+    そのまま使える。`#タグ` 1 つだけのときは従来どおり `#t` での検索
+  - 結果は関連度の上位 100 件（リレーの上限）を新しい順に並べる。続きのページは無い
+  - `nostr-timeline` は `search` を解釈しないので、ヒットした投稿を署名検証して
+    ブラウザ内リレーのキャッシュに入れ、`ids` で描かせる（`cacheRelay.seed`）。
+    上流リレーに残っていない古い投稿も出る
 - シングルカラム・モバイルファーストのレスポンシブデザイン
   - ナビゲーションは画面幅で入れ替わる。狭いうちは下のタブバー、900px 以上では
     アプリ列の左に丸いアイコンボタンのサイドメニュー（`src/lib/components/SideMenu.svelte`）。
