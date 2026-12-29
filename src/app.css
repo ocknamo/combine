@@ -159,22 +159,26 @@ ehagaki-composer {
   --message-flavor-border: var(--olive);
 }
 
-/* Nosskey signing iframe overlay: the iframe toggles its own display,
-   the backdrop follows via the `visible` class set from JS. */
+/* Nosskey signing iframe overlay: a modal <dialog>, opened and closed from JS as
+   the iframe toggles its own display (`auth.svelte.ts`). */
 .nosskey-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
+  /* Undo the browser's own box for a <dialog>, to fill the viewport. */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 1rem;
+  background: none;
+}
+
+.nosskey-overlay[open] {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
-  pointer-events: none;
-  background: transparent;
 }
 
-.nosskey-overlay.visible {
-  pointer-events: auto;
+.nosskey-overlay::backdrop {
   background: rgba(43, 38, 32, 0.45);
 }
 
@@ -184,5 +188,4 @@ ehagaki-composer {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
-  pointer-events: auto;
 }

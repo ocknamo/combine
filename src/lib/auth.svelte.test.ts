@@ -16,6 +16,8 @@ const PUBKEY = 'a'.repeat(64);
 /** `new NosskeyIframeClient()` が呼ばれた回数。 */
 let constructed = 0;
 let nextPubkey: string | (() => string | never) = PUBKEY;
+/** 本物と同じく `style.display` で出し入れされる。 */
+const iframe = document.createElement('iframe');
 
 class FakeNosskeyIframeError extends Error {
   code: string;
@@ -27,9 +29,11 @@ class FakeNosskeyIframeError extends Error {
 
 vi.mock('nosskey-iframe', () => {
   class NosskeyIframeClient {
-    iframe = document.createElement('iframe');
-    constructor() {
+    iframe = iframe;
+    constructor(options: { container: HTMLElement }) {
       constructed++;
+      iframe.style.display = 'none';
+      options.container.appendChild(iframe);
     }
     async ready(): Promise<void> {}
     async getPublicKey(): Promise<string> {
@@ -112,5 +116,42 @@ describe('AuthStore の署名 iframe ライフサイクル', () => {
     await auth.reconcileSession();
 
     expect(auth.pubkey).toBe(PUBKEY);
+  });
+});
+
+// Zap のダイアログは `showModal()` で開くので、その上に出せるのは同じモーダルだけ。
+// ただの fixed な要素に戻すと、同意画面が裏に隠れたまま操作できなくなる。
+describe('同意画面のオーバーレイ', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it('iframe が出ている間だけモーダルで開く', async () => {
+    await auth.login();
+    const overlay = iframe.closest('dialog') as HTMLDialogElement;
+    const showModal = vi.spyOn(overlay, 'showModal');
+    expect(overlay.open).toBe(false);
+
+    iframe.style.display = 'block';
+    await settle();
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(overlay.open).toBe(true);
+
+    iframe.style.display = 'none';
+    await settle();
+    expect(overlay.open).toBe(false);
+  });
+
+  it('同意に答えないまま閉じられたら開き直す', async () => {
+    await auth.login();
+    const overlay = iframe.closest('dialog') as HTMLDialogElement;
+    iframe.style.display = 'block';
+    await settle();
+
+    const cancel = new Event('cancel', { cancelable: true });
+    overlay.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+
+    overlay.close();
+    await settle();
+    expect(overlay.open).toBe(true);
   });
 });

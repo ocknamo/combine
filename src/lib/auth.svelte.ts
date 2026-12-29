@@ -17,9 +17,12 @@ function storedPubkey(): string | null {
 /**
  * Login state backed by the Nosskey signing iframe (passkey based NIP-07).
  *
- * The iframe is mounted once into a fixed overlay; nosskey-iframe toggles the
+ * The iframe is mounted once into an overlay; nosskey-iframe toggles the
  * iframe's own visibility when user consent is needed, and a MutationObserver
- * mirrors that onto the overlay backdrop.
+ * mirrors that onto the overlay.
+ *
+ * The overlay is a modal `<dialog>` because the zap dialog (`zap.ts`) is one:
+ * anything else would sit behind it, inert, with the consent out of reach.
  */
 class AuthStore {
   pubkey = $state<string | null>(storedPubkey());
@@ -52,7 +55,7 @@ class AuthStore {
 
   #getClient(): NosskeyIframeClient {
     if (this.#client) return this.#client;
-    const overlay = document.createElement('div');
+    const overlay = document.createElement('dialog');
     overlay.className = 'nosskey-overlay';
     document.body.appendChild(overlay);
     const client = new NosskeyIframeClient({
@@ -61,9 +64,16 @@ class AuthStore {
       theme: 'neutral-light',
       lang: 'auto',
     });
-    this.#observer = new MutationObserver(() => {
-      overlay.classList.toggle('visible', client.iframe.style.display !== 'none');
-    });
+    const mirror = () => {
+      const visible = client.iframe.style.display !== 'none';
+      if (visible && !overlay.open) overlay.showModal();
+      else if (!visible && overlay.open) overlay.close();
+    };
+    // Only an answer inside the iframe settles the request, so Esc and Android's
+    // back must not dismiss it. Browsers let a second Esc past `cancel`; hence `close`.
+    overlay.addEventListener('cancel', (event) => event.preventDefault());
+    overlay.addEventListener('close', mirror);
+    this.#observer = new MutationObserver(mirror);
     this.#observer.observe(client.iframe, { attributes: true, attributeFilter: ['style'] });
     this.#client = client;
     return client;

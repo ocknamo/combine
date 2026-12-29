@@ -66,7 +66,7 @@ nostr-cache（`nostr-timeline` / `nostr-follow-timeline`）へ移行済みで、
 ※ アクションボタンは**対応済み**。nostr-cache の `actions` 属性で各投稿の下にボタンを描画し、
 `nostr-timeline:action` でクリックを受け取る形が全タイムラインと個別投稿画面に入っている
 （`src/lib/postRef.ts` / `src/lib/postAction.ts`）。いま出ているのは
-返信・リポスト・リアクション・共有・詳細 の 5 つで、publish 処理（下記「publish 経路」）も
+返信・リポスト・リアクション・Zap・共有・詳細 の 6 つで、publish 処理（下記「publish 経路」）も
 リポストとリアクションで入った。下記「ハイブリッド案」は 1〜3 とも不要になった。
 残っているのは、ボタン定義が一覧で 1 つなので「リポスト済み」「リアクション済み」を出せない件。
 
@@ -311,10 +311,11 @@ nostr-cache のブラウザ内リレーを経由するようになった（`src/
     「この author を除く」は書けない。リストには入れられるが画面には反映されない、という
     中途半端な状態にしかならないので、上流対応が入るまでは優先度が低い。
 
-- [ ] **Zap**
-  - kind 0 の lud16 → LNURL-pay → invoice → ウォレット（WebLN / QR）と道のりが長い。
-    zap request（kind 9734）の署名自体は `signEvent` で足りる。まずは
-    「ライトニングアドレスを表示してコピー」までで十分かもしれない。
+- [x] **Zap**（対応済み）
+  - 投稿のボタン行とユーザー詳細画面から [anyzap](https://github.com/Lokuyow/anyzap) の
+    ダイアログを開く（`src/lib/zap.ts`）。combine が持つのは対象の指定と署名だけ。
+  - 残り: 実際のウォレットでの支払いと、実機（iOS Safari / Android Chrome）での同意画面の
+    重なりは未確認。自分に届いた Zap の一覧（`view: 'list'`）への入口も無い。
 
 ### 上流（nostr-cache）待ち
 
