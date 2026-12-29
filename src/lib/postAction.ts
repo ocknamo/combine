@@ -9,6 +9,7 @@ import {
   POST_REPLY_ACTION,
   POST_REPOST_ACTION,
   POST_SHARE_ACTION,
+  POST_ZAP_ACTION,
   type PostTarget,
   postPath,
 } from './postRef';
@@ -17,6 +18,7 @@ import { repost } from './repost';
 import { router } from './router.svelte';
 import { appUrl, shareLink } from './share';
 import { toast } from './toast.svelte';
+import { zapPost } from './zap';
 
 /** Open the editor with this post as the reply target. */
 function reply(target: PostTarget): void {
@@ -37,19 +39,21 @@ async function share(target: PostTarget): Promise<void> {
  * The buttons that act on the post instead of navigating away from it, by the
  * id they report themselves as. Keyed rather than branched so the ids appear
  * once: a press whose id is not here is either handled by `actionPath` above or
- * is not ours at all.
+ * is not ours at all. `event` is the card's own, unlike `target` when the card
+ * is a repost or a reaction.
  */
-const ACTS_ON_POST = new Map<string, (target: PostTarget) => void>([
+const ACTS_ON_POST = new Map<string, (target: PostTarget, event: unknown) => void>([
   [POST_REPLY_ACTION.id, reply],
   [POST_REPOST_ACTION.id, (target) => void repost(target)],
   [POST_LIKE_ACTION.id, (target) => void react(target)],
+  [POST_ZAP_ACTION.id, (target, event) => void zapPost(target, event)],
   [POST_SHARE_ACTION.id, (target) => void share(target)],
 ]);
 
 /**
  * Turn a tap on a card into what it asks for: the 詳細 button opens the post,
  * the author's avatar or display name opens the person, and the buttons beside
- * 詳細 reply to it, repost it, react to it or share it.
+ * 詳細 reply to it, repost it, react to it, zap it or share it.
  *
  * The element's action event bubbles and is composed, so one listener on a
  * wrapper covers every nostr-cache element inside it — which is why `HomeView`
@@ -78,7 +82,7 @@ export const handlePostAction: Action<HTMLElement> = (node) => {
       return;
     }
 
-    act(target);
+    act(target, (detail as { event?: unknown }).event);
   };
 
   node.addEventListener(POST_ACTION_EVENT, onAction);

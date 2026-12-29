@@ -14,6 +14,7 @@
 | 個別投稿表示 | [nostr-cache](https://github.com/ocknamo/nostr-cache) | ホスト済み Web Component (`nostr-post`) |
 | 投稿の全文検索 | [nomi](https://github.com/ocknamo/nomi) | NIP-50 の検索リレー (`wss://search.ocknamo.com`) に直接問い合わせる |
 | イベント取得のキャッシュ | [nostr-cache](https://github.com/ocknamo/nostr-cache) | ブラウザ内リレーを全ビューの手前に透過キャッシュとして挟む |
+| Zap | [anyzap](https://github.com/Lokuyow/anyzap) | npm パッケージのダイアログ (`openZapDialog`) |
 | プロフィール表示 | [Nostr Web Components](https://github.com/TsukemonoGit/nostr-web-components) | Web Components (`nostr-profile`) |
 
 秘密鍵はこのアプリに渡りません。署名は nosskey.app の iframe の中だけで起き、そこが独自の同意ダイアログでゲートします。
@@ -60,11 +61,11 @@ eHagaki は combine が `window.nostr` に生やす NIP-07 シム（`src/lib/nip
   - ユーザーの read リレー（`getRelays()`）は、10002 を出していない著者などのフォールバックになる
   - **閲覧者のブラウザは、インデックスリレー（`wss://purplepag.es` など 3 本）と、表示する
     著者・相手のリレーにも接続する**
-- 投稿へのアクション（返信・リポスト・リアクション・共有・詳細）
+- 投稿へのアクション（返信・リポスト・リアクション・Zap・共有・詳細）
   - 埋め込みウィジェットの各投稿の下にアイコンボタンが並ぶ。nostr-cache の `actions` 属性で
     描画され、タップは `nostr-timeline:action` として届く（`src/lib/postRef.ts` /
     `src/lib/postAction.ts`）。一覧（ホーム・通知・プロフィール・検索結果）と個別投稿画面の
-    本体に出る（個別投稿画面では「詳細」を除いた 4 つ。返信ツリーの各返信には出ない）
+    本体に出る（個別投稿画面では「詳細」を除いた 5 つ。返信ツリーの各返信には出ない）
   - **返信**は eHagaki の投稿画面を返信先つきで開く。押した投稿を `nevent1…`（著者つき）に
     して `composeContext` に置き、compose タブへ移ると `ComposeView` が `setContext({ reply })`
     に流す（`src/lib/composeContext.svelte.ts`）
@@ -80,10 +81,20 @@ eHagaki は combine が `window.nostr` に生やす NIP-07 シム（`src/lib/nip
     `k` タグで持つ。NIP-25）を組み立て、リポストと同じ経路で署名・publish する
     （`src/lib/reaction.ts`。署名と送信は両者で共通の `src/lib/publishOwn.ts`）。
     絵文字は選べず、押せば `+` が飛ぶ（nostr-cache が ⭐ として集計するので、ボタンも `star`）
+  - **Zap** は anyzap のダイアログを開く（`src/lib/zap.ts`）。宛先のウォレットの解決・金額と
+    コメントの入力・インボイスの表示（QR / ウォレットアプリ / WebLN）・着金の確認・届いた Zap の
+    一覧まで anyzap が受け持ち、combine は対象を渡して zap request（kind 9734）に署名するだけ。
+    匿名でも送れる（そのときは署名を求めない）。ユーザー詳細画面のボタンからは、その人自身へ送る
+    - anyzap は押されたときに初めて読み込む
+    - リレーへはキャッシュを通さず anyzap が直接つなぐ。**閲覧者のブラウザは、anyzap の既定の
+      リレー・宛先のリレー・宛先のライトニングアドレスのサーバーにも接続する**（ダイアログを
+      開いたときだけ）
+    - ダイアログは `showModal()` で開くので、Nosskey の同意画面もモーダルの `<dialog>` に
+      載せてある（`src/lib/auth.svelte.ts`）。ただの fixed な要素だと裏に隠れて押せない
   - **共有**は個別投稿画面の URL（`…#/post/note1…`）を `navigator.share` へ。無い環境では
     クリップボードへ（プロフィールの共有と同じ `src/lib/share.ts`）
   - 通知タブのリポスト・リアクション・Zap では、そのイベント自体ではなく `e` タグの指す
-    元の投稿が対象になる（返信・リポスト・リアクション・共有・詳細のいずれも）
+    元の投稿が対象になる（返信・リポスト・リアクション・Zap・共有・詳細のいずれも）
   - ボタンの定義は一覧全体で 1 つなので、「リポスト済み」「リアクション済み」の表示や
     投稿ごとの無効化はできない（個別投稿画面のリアクション集計には、押した分も載る）
 - 個別投稿画面（`#/post/<note1 / nevent1 / naddr1 / hex>`）

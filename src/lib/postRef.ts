@@ -73,6 +73,13 @@ export const POST_LIKE_ACTION = {
   icon: 'star',
 } as const;
 
+/** Opens the dialog that zaps this post (NIP-57; see `zap.ts`). */
+export const POST_ZAP_ACTION = {
+  id: 'zap',
+  label: 'Zap',
+  icon: 'bolt',
+} as const;
+
 /** Hands this post's page URL to the OS share sheet (see `share.ts`). */
 export const POST_SHARE_ACTION = {
   id: 'share',
@@ -94,6 +101,7 @@ export const POST_ACTIONS_ATTR = JSON.stringify([
   POST_REPLY_ACTION,
   POST_REPOST_ACTION,
   POST_LIKE_ACTION,
+  POST_ZAP_ACTION,
   POST_SHARE_ACTION,
   POST_DETAIL_ACTION,
 ]);
@@ -103,6 +111,7 @@ export const POST_PAGE_ACTIONS_ATTR = JSON.stringify([
   POST_REPLY_ACTION,
   POST_REPOST_ACTION,
   POST_LIKE_ACTION,
+  POST_ZAP_ACTION,
   POST_SHARE_ACTION,
 ]);
 
