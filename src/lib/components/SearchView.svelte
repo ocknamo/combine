@@ -64,7 +64,6 @@ function search(event: SubmitEvent) {
   {:else}
     <p class="empty">
       キーワードで投稿を全文検索します（空白で区切ると、すべての語を含む投稿）。<br />
-      Mastodon や Bluesky などから転送された投稿は除きます。含めるには bridged:true を足してください。<br />
       #ハッシュタグ、npub / nprofile / note1 / nevent1 / naddr1 / NIP-05 アドレスも入力できます。
     </p>
   {/if}

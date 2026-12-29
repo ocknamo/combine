@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEARCH_LIMIT, type SearchNotesOptions, searchNotes } from './noteSearch';
+import { SEARCH_LIMIT, type SearchNotesOptions, searchNotes, withoutBridged } from './noteSearch';
 import type { QuerySocket } from './replaceableFetch';
 import { signTestEvent } from './verifyEvent.test-helpers';
 
@@ -23,15 +23,23 @@ class FakeSocket implements QuerySocket {
   }
 }
 
-function start(options: SearchNotesOptions = {}, text = 'ラーメン 東京') {
+function start(options: SearchNotesOptions = {}) {
   const socket = new FakeSocket();
-  const result = searchNotes(text, { createSocket: () => socket, ...options });
+  const result = searchNotes('ラーメン 東京', { createSocket: () => socket, ...options });
   socket.emit('open');
   return { socket, result };
 }
 
 const event = (kind: number, content: string) =>
   signTestEvent({ kind, created_at: 1, content, tags: [] });
+
+describe('withoutBridged', () => {
+  it('leaves bridged posts out unless the query mentions them', () => {
+    expect(withoutBridged('ラーメン 東京')).toBe('ラーメン 東京 protocol:nostr');
+    expect(withoutBridged('protocol:activitypub 猫')).toBe('protocol:activitypub 猫');
+    expect(withoutBridged('猫 bridged:false')).toBe('猫 bridged:false');
+  });
+});
 
 describe('searchNotes', () => {
   it('asks with a NIP-50 filter and returns the hits', async () => {
@@ -42,23 +50,9 @@ describe('searchNotes', () => {
 
     await expect(result).resolves.toEqual(hits);
     expect(socket.sent.map((frame) => JSON.parse(frame))).toEqual([
-      [
-        'REQ',
-        'search',
-        { kinds: [1], search: 'ラーメン 東京 protocol:nostr', limit: SEARCH_LIMIT },
-      ],
+      ['REQ', 'search', { kinds: [1], search: 'ラーメン 東京', limit: SEARCH_LIMIT }],
     ]);
     expect(socket.closed).toBe(true);
-  });
-
-  it.each([
-    'protocol:activitypub 猫',
-    '猫 bridged:true',
-  ])('leaves bridged posts to a query that mentions them: %s', async (text) => {
-    const { socket, result } = start({}, text);
-    socket.emit('message', ['EOSE', 'search']);
-    await result;
-    expect(JSON.parse(socket.sent[0])[2].search).toBe(text);
   });
 
   it('drops forgeries and anything that is not a post', async () => {
