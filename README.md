@@ -146,8 +146,9 @@ eHagaki は combine が `window.nostr` に生やす NIP-07 シム（`src/lib/nip
 - 検索（キーワードの全文検索 / ハッシュタグ / npub / nprofile / NIP-05。note1 / nevent1 / naddr1 は
   個別投稿画面へ遷移。振り分けは `src/lib/searchQuery.ts`）
   - キーワードは NIP-50 の検索リレー（[nomi](https://search.ocknamo.com/)）に問い合わせる
-    （`src/lib/noteSearch.ts`）。空白区切りは AND、`猫 protocol:nostr` のような nomi の書き方も
-    そのまま使える。`#タグ` 1 つだけのときは従来どおり `#t` での検索
+    （`src/lib/noteSearch.ts`）。空白区切りは AND。他の SNS から転送された投稿（NIP-48）は
+    `protocol:nostr` を足して除く。`猫 protocol:activitypub` や `猫 bridged:true`（転送も含める）の
+    ように検索語で触れていれば足さない。`#タグ` 1 つだけのときは従来どおり `#t` での検索
   - 結果は関連度の上位 100 件（リレーの上限）を新しい順に並べる。続きのページは無い
   - 検索語は URL に載る（`#/search/<検索語>`）。結果から投稿を開いて戻ると、読んでいた位置に戻る
 - シングルカラム・モバイルファーストのレスポンシブデザイン

@@ -23,9 +23,9 @@ class FakeSocket implements QuerySocket {
   }
 }
 
-function start(options: SearchNotesOptions = {}) {
+function start(options: SearchNotesOptions = {}, text = 'ラーメン 東京') {
   const socket = new FakeSocket();
-  const result = searchNotes('ラーメン 東京', { createSocket: () => socket, ...options });
+  const result = searchNotes(text, { createSocket: () => socket, ...options });
   socket.emit('open');
   return { socket, result };
 }
@@ -42,9 +42,23 @@ describe('searchNotes', () => {
 
     await expect(result).resolves.toEqual(hits);
     expect(socket.sent.map((frame) => JSON.parse(frame))).toEqual([
-      ['REQ', 'search', { kinds: [1], search: 'ラーメン 東京', limit: SEARCH_LIMIT }],
+      [
+        'REQ',
+        'search',
+        { kinds: [1], search: 'ラーメン 東京 protocol:nostr', limit: SEARCH_LIMIT },
+      ],
     ]);
     expect(socket.closed).toBe(true);
+  });
+
+  it.each([
+    'protocol:activitypub 猫',
+    '猫 bridged:true',
+  ])('leaves bridged posts to a query that mentions them: %s', async (text) => {
+    const { socket, result } = start({}, text);
+    socket.emit('message', ['EOSE', 'search']);
+    await result;
+    expect(JSON.parse(socket.sent[0])[2].search).toBe(text);
   });
 
   it('drops forgeries and anything that is not a post', async () => {

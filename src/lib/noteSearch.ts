@@ -21,6 +21,14 @@ export interface SearchNotesOptions {
   timeoutMs?: number;
 }
 
+/**
+ * Leaves out posts bridged in from other networks (NIP-48), which can fill most
+ * of the results — unless the query itself says what to do about them.
+ */
+function withoutBridged(text: string): string {
+  return /(^|\s)(protocol|bridged):\S/.test(text) ? text : `${text} protocol:nostr`;
+}
+
 /** Up to {@link SEARCH_LIMIT} genuine posts. Rejects with a message to show the user. */
 export async function searchNotes(
   text: string,
@@ -42,7 +50,7 @@ export async function searchNotes(
     socket.addEventListener('error', fail);
     socket.addEventListener('close', fail);
     socket.addEventListener('open', () => {
-      const filter = { kinds: [1], search: text, limit: SEARCH_LIMIT };
+      const filter = { kinds: [1], search: withoutBridged(text), limit: SEARCH_LIMIT };
       socket.send(JSON.stringify(['REQ', 'search', filter]));
     });
     socket.addEventListener('message', ({ data }) => {

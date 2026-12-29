@@ -36,7 +36,9 @@ $effect(() => {
 {:else if !ids}
   <p class="empty" role="status">検索中…</p>
 {:else if ids.length === 0}
-  <p class="empty" role="status">見つかりませんでした。語を短くすると見つかることがあります。</p>
+  <p class="empty" role="status">
+    見つかりませんでした。語を短くするか、bridged:true を足して他の SNS からの転送も含めると見つかることがあります。
+  </p>
 {:else}
   <TimelineEmbed filters={[{ kinds: [1], ids, limit: ids.length }]} />
   {#if ids.length === SEARCH_LIMIT}
