@@ -19,23 +19,32 @@ export type RouteName =
 
 export interface Route {
   name: RouteName;
-  /** Identifier for the `user` route (npub / hex) and the `post` route. */
+  /** Identifier for `user` (npub / hex) and `post`, the query for `search`. */
   param?: string;
+}
+
+/** A stray `%` (`#/search/100%`) would otherwise keep the app from starting. */
+function decodeParam(param: string): string {
+  try {
+    return decodeURIComponent(param);
+  } catch {
+    return param;
+  }
 }
 
 /**
  * Read a route out of a location hash (with or without the leading `#`).
  *
  * Only two segments are recognised, so an identifier must not contain a `/` —
- * hex and bech32 never do. Anything unrecognised, and a parameterised route
- * with no parameter, falls back to home.
+ * hex and bech32 never do, and a search is percent-encoded. Anything
+ * unrecognised, and a `user` or `post` with no parameter, falls back to home.
  */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');
   const [head, param] = path.split('/');
   switch (head) {
     case 'search':
-      return { name: 'search' };
+      return param ? { name: 'search', param: decodeParam(param) } : { name: 'search' };
     case 'compose':
       return { name: 'compose' };
     case 'notifications':
@@ -43,9 +52,9 @@ export function parseRoute(hash: string): Route {
     case 'profile':
       return param === 'edit' ? { name: 'profile-edit' } : { name: 'profile' };
     case 'user':
-      return param ? { name: 'user', param: decodeURIComponent(param) } : { name: 'home' };
+      return param ? { name: 'user', param: decodeParam(param) } : { name: 'home' };
     case 'post':
-      return param ? { name: 'post', param: decodeURIComponent(param) } : { name: 'home' };
+      return param ? { name: 'post', param: decodeParam(param) } : { name: 'home' };
     default:
       return { name: 'home' };
   }

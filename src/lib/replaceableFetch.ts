@@ -181,11 +181,13 @@ function queryRelay<T>(
 }
 
 /**
- * Loaded on demand, not at startup: only a follow or a profile edit needs it.
+ * Loaded on demand, not at startup: only a follow, a profile edit or a search needs it.
  * `undefined` when the chunk will not load (stale after a deploy, or offline) or
  * takes longer than a relay is given, so the caller always gets an answer.
  */
-async function loadVerifier(timeoutMs: number): Promise<((event: unknown) => boolean) | undefined> {
+export async function loadVerifier(
+  timeoutMs: number
+): Promise<((event: unknown) => boolean) | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([

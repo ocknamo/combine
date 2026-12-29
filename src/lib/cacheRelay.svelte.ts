@@ -118,6 +118,23 @@ class CacheRelayStore {
     if (!clear) throw new Error('The cache relay cannot be cleared');
     await clear.call(this.#handle);
   }
+
+  /**
+   * Store events combine has fetched and verified itself, for the widgets to read.
+   *
+   * Not sent as an `EVENT`: the relay writes those through, which would
+   * republish other people's posts to the upstreams.
+   *
+   * @throws when none could be stored. The upstreams hold few of them, so
+   *   carrying on would show a nearly empty list as if it were the answer.
+   */
+  async seed(events: { id: string }[]): Promise<void> {
+    const storage = this.#handle?.storage;
+    const saved = await Promise.all(
+      events.map((event) => storage?.saveEvent?.(event, { validated: true }))
+    );
+    if (events.length > 0 && !saved.some(Boolean)) throw new Error('表示できませんでした。');
+  }
 }
 
 export const cacheRelay = new CacheRelayStore();

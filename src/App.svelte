@@ -100,9 +100,12 @@ $effect(() => {
         <HomeView />
       </div>
 
-      {#if route.name === 'search'}
+      <!-- Kept too, or coming back from a hit would search again and lose the place. -->
+      <div class="view-holder" class:hidden={route.name !== 'search'}>
         <SearchView />
-      {:else if route.name === 'notifications'}
+      </div>
+
+      {#if route.name === 'notifications'}
         <NotificationsView />
       {:else if route.name === 'profile'}
         <ProfileView user={auth.pubkey} tab />

@@ -188,6 +188,10 @@ export interface CacheRelayHandle {
    * is: the deployed bundle may predate it.
    */
   clearCache?(): Promise<void>;
+  /** Internal to nostr-cache, which may change it without notice. */
+  storage?: {
+    saveEvent?(event: { id: string }, options: { validated: boolean }): Promise<boolean>;
+  };
 }
 
 interface RelayHostConfig {
