@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEARCH_LIMIT, type SearchNotesOptions, searchNotes } from './noteSearch';
+import { SEARCH_LIMIT, type SearchNotesOptions, searchNotes, withoutBridged } from './noteSearch';
 import type { QuerySocket } from './replaceableFetch';
 import { signTestEvent } from './verifyEvent.test-helpers';
 
@@ -32,6 +32,14 @@ function start(options: SearchNotesOptions = {}) {
 
 const event = (kind: number, content: string) =>
   signTestEvent({ kind, created_at: 1, content, tags: [] });
+
+describe('withoutBridged', () => {
+  it('leaves bridged posts out unless the query mentions them', () => {
+    expect(withoutBridged('ラーメン 東京')).toBe('ラーメン 東京 protocol:nostr');
+    expect(withoutBridged('protocol:activitypub 猫')).toBe('protocol:activitypub 猫');
+    expect(withoutBridged('猫 bridged:false')).toBe('猫 bridged:false');
+  });
+});
 
 describe('searchNotes', () => {
   it('asks with a NIP-50 filter and returns the hits', async () => {

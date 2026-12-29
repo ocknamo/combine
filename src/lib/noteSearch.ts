@@ -21,6 +21,14 @@ export interface SearchNotesOptions {
   timeoutMs?: number;
 }
 
+/**
+ * The query with posts bridged in from other networks (NIP-48) left out, or as
+ * it was when it already says what to do about them.
+ */
+export function withoutBridged(text: string): string {
+  return /(^|\s)(protocol|bridged):\S/.test(text) ? text : `${text} protocol:nostr`;
+}
+
 /** Up to {@link SEARCH_LIMIT} genuine posts. Rejects with a message to show the user. */
 export async function searchNotes(
   text: string,
